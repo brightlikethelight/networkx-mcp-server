@@ -56,10 +56,10 @@ This directory contains the CI/CD pipelines for the NetworkX MCP Server project.
 - **Trigger**: Push, PRs, weekly schedule
 - **Purpose**: Advanced code analysis for security vulnerabilities
 
-### 📦 Dependency Update (`dependency-update.yml`)
+### 📦 Dependency Compatibility (`dependency-update.yml`)
 
-- **Trigger**: Monthly schedule
-- **Purpose**: Automated dependency updates via Dependabot
+- **Trigger**: Mondays at 09:00 UTC and manual runs
+- **Purpose**: Resolve dependencies from pyproject.toml on Python 3.12 and run the test suite. Dependabot handles update PRs separately.
 
 ### 📚 Documentation (`docs.yml`)
 
