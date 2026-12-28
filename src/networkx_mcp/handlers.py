@@ -6,6 +6,7 @@ Exceptions propagate to the dispatcher in server.py for uniform error handling.
 
 from __future__ import annotations
 
+import os
 from typing import Any, Callable, Dict
 
 import networkx as nx
@@ -15,6 +16,7 @@ from .graph_cache import graphs
 # ── Underlying implementations ────────────────────────────────────────
 from .core.algorithms import GraphAlgorithms
 from .core.basic_operations import (
+    DEFAULT_MAX_CSV_BYTES,
     betweenness_centrality as _betweenness_centrality,
     community_detection as _community_detection,
     connected_components as _connected_components,
@@ -37,9 +39,25 @@ from .errors import (
     validate_graph_id,
 )
 
+
 # ── Bulk operation limits (DoS protection) ────────────────────────────
-MAX_NODES_PER_CALL = 100_000
-MAX_EDGES_PER_CALL = 500_000
+def _positive_limit(name: str, default: int) -> int:
+    """Reject invalid configuration at startup rather than silently disabling a cap."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ValueError(f"{name} must be a positive integer") from None
+    if value <= 0:
+        raise ValueError(f"{name} must be a positive integer")
+    return value
+
+
+MAX_NODES_PER_CALL = _positive_limit("NETWORKX_MCP_MAX_NODES_PER_CALL", 10_000)
+MAX_EDGES_PER_CALL = _positive_limit("NETWORKX_MCP_MAX_EDGES_PER_CALL", 100_000)
+MAX_CSV_BYTES = _positive_limit("NETWORKX_MCP_MAX_CSV_BYTES", DEFAULT_MAX_CSV_BYTES)
 MAX_VISUALIZATION_NODES = 10_000
 MAX_ALGORITHM_NODES = 50_000
 
@@ -99,8 +117,7 @@ def handle_get_info(args: Dict[str, Any]) -> Dict[str, Any]:
 
 def handle_list_graphs(args: Dict[str, Any]) -> Dict[str, Any]:
     graph_list = []
-    for name in graphs:
-        g = graphs[name]
+    for name, g in graphs.items():
         graph_list.append(
             {
                 "name": name,
@@ -444,7 +461,11 @@ def handle_import_csv(args: Dict[str, Any]) -> Dict[str, Any]:
     if args["graph"] in graphs:
         raise GraphAlreadyExistsError(args["graph"])
     return _import_csv(
-        args["graph"], args["csv_data"], args.get("directed", False), graphs
+        args["graph"],
+        args["csv_data"],
+        args.get("directed", False),
+        graphs,
+        max_csv_bytes=MAX_CSV_BYTES,
     )
 
 

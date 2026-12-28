@@ -20,7 +20,8 @@ coverage.xml
 coverage.json
 *.cover
 .hypothesis/
-tests/
+tests/*
+!tests/smoke_install.py
 *_test.py
 test_*.py
 

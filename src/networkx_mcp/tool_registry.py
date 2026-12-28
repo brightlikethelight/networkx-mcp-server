@@ -58,11 +58,13 @@ class ToolRegistry:
 def build_registry(
     monitoring_enabled: bool = False,
     monitor: Any = None,
+    cicd_enabled: bool = False,
 ) -> ToolRegistry:
     """Build and return a fully populated tool registry.
 
     Args:
         monitoring_enabled: Whether to include health_status tool.
+        cicd_enabled: Include GitHub workflow controls for authorized clients.
         monitor: HealthMonitor instance (required if monitoring_enabled).
     """
     from . import handlers as h
@@ -340,7 +342,7 @@ def build_registry(
             "degree_centrality": "Calculate degree centrality for all nodes",
             "betweenness_centrality": "Calculate betweenness centrality for all nodes",
             "connected_components": "Find connected components in the graph",
-            "pagerank": "Calculate PageRank for all nodes",
+            "pagerank": "Calculate PageRank and return the top 10 nodes",
             "community_detection": "Detect communities in the graph using Louvain method",
         }
         registry.register(
@@ -707,7 +709,7 @@ def build_registry(
     try:
         import importlib.util
 
-        if importlib.util.find_spec("networkx_mcp.tools") is not None:
+        if cicd_enabled and importlib.util.find_spec("networkx_mcp.tools") is not None:
             registry.register(
                 ToolDef(
                     name="trigger_workflow",
@@ -728,6 +730,7 @@ def build_registry(
                         "required": ["workflow"],
                     },
                     handler=h.handle_trigger_workflow,
+                    is_write=True,
                 )
             )
             registry.register(
@@ -756,6 +759,7 @@ def build_registry(
                         "required": ["run_id"],
                     },
                     handler=h.handle_cancel_workflow,
+                    is_write=True,
                 )
             )
             registry.register(
@@ -768,6 +772,7 @@ def build_registry(
                         "required": ["run_id"],
                     },
                     handler=h.handle_rerun_failed_jobs,
+                    is_write=True,
                 )
             )
             registry.register(

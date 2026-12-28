@@ -5,6 +5,32 @@ All notable changes to NetworkX MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 4.0.0rc1 · 2026-12-28
+
+This candidate changes launchers, graph lifetime and input limits.
+See the [migration guide](docs/MIGRATION.md) before switching clients.
+
+### Fixed
+
+- Graph exports and resource reads work on NetworkX 3.2 and 3.3.
+- The installed `networkx-mcp --version` exits after printing the version.
+- Successful cache reads refresh the one-hour idle timer. Membership
+  checks and graph listings do not. Size and memory eviction still apply.
+- Wake the cleanup thread on shutdown instead of waiting for its timer.
+- Install SciPy for PageRank and Kamada-Kawai layouts in standard installations.
+- Accept the MCP `notifications/initialized` handshake without a spurious error.
+
+### Changed
+
+- Require NetworkX 3.2 or later for empty-graph analysis and NumPy 2 compatibility.
+
+- GitHub workflow tools require explicit opt-in and authentication.
+  [Review migration settings](SECURITY.md#optional-github-workflow-controls)
+  if using these tools. Workflow mutations also require write access.
+
+- Bulk calls now default to 10,000 nodes or 100,000 edges. CSV inputs
+  count UTF-8 bytes. See [migration settings](SECURITY.md#bulk-requests).
+
 ## [3.1.0] - 2026-03-16
 
 ### Added

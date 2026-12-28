@@ -1,0 +1,1 @@
+include CHANGELOG.md SECURITY.md docs/MIGRATION.md tests/smoke_install.py

@@ -1,6 +1,6 @@
 # NetworkX MCP Server - Quick Start
 
-Python 3.11+ required.
+Use Python 3.11+ in a fresh virtual environment. [Upgrading an existing client?](docs/MIGRATION.md)
 
 ## Install
 
@@ -34,7 +34,7 @@ Add the following to your `claude_desktop_config.json`:
 {
   "mcpServers": {
     "networkx": {
-      "command": "python",
+      "command": "/absolute/path/to/.venv/bin/python",
       "args": ["-m", "networkx_mcp"]
     }
   }
@@ -49,7 +49,7 @@ Add the following to your `claude_desktop_config.json`:
 - **PageRank**
 - **Visualization** -- graph rendering and export
 - **Citation network analysis**
-- **CI/CD tools** -- DORA metrics, deployment tracking
+- [Optional GitHub tools](SECURITY.md#optional-github-workflow-controls) require authentication and explicit opt-in.
 
 ## Troubleshooting
 

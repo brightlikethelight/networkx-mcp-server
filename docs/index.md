@@ -1,6 +1,6 @@
 # NetworkX MCP Server
 
-Graph analysis via the Model Context Protocol. v3.1.0.
+Graph analysis via the Model Context Protocol.
 
 NetworkX MCP Server exposes [NetworkX](https://networkx.org/) through the
 [Model Context Protocol](https://github.com/anthropics/mcp), giving Claude
@@ -8,19 +8,13 @@ Desktop and other MCP clients access to graph algorithms without writing Python.
 
 ## Capabilities
 
-**43 tools** across 4 categories:
+The default server exposes 40 tools. Use `tools/list` to check a running server.
 
-- **Core graph operations (30)** -- create/delete graphs, list graphs,
-  add/remove nodes and edges, get/set node/edge attributes,
-  get neighbors, graph statistics, shortest path,
-  centrality (degree, betweenness, multi-centrality), PageRank,
-  community detection, clustering coefficients, minimum spanning tree,
-  cycle detection, graph coloring, matching, maximum flow,
-  visualization (PNG), CSV import/export, JSON export
-- **Academic / citation tools (7)** -- build citation networks from the CrossRef
-  API, BibTeX export, author impact analysis, plus `resolve_doi`
-- **CI/CD tools (6)** -- dependency graph analysis for build pipelines
-- **Monitoring (1)** -- server health check
+- 33 graph tools cover graph management, algorithms, visualization, CSV input and JSON export.
+- Seven academic tools cover citations, author metrics and bibliography export.
+
+Six [workflow tools](../SECURITY.md#optional-github-workflow-controls) require
+authenticated opt-in. Monitoring adds a health check when enabled.
 
 ## Architecture
 
@@ -41,19 +35,23 @@ persistence layer, no Redis, and no HTTP transport.
 
 ## Quick start
 
-Install and register with Claude Desktop:
+Use Python 3.11 or later in a virtual environment. From the repository
+root, install this checkout and check the console command.
 
 ```bash
-pip install networkx-mcp-server
+python -m pip install .
+networkx-mcp --version
+python -I tests/smoke_install.py
 ```
 
-Add to your Claude Desktop config (`claude_desktop_config.json`):
+Use the absolute path of the environment's Python interpreter in
+`claude_desktop_config.json`.
 
 ```json
 {
   "mcpServers": {
     "networkx": {
-      "command": "python",
+      "command": "/absolute/path/to/.venv/bin/python",
       "args": ["-m", "networkx_mcp"]
     }
   }
@@ -80,31 +78,25 @@ add_edges(graph="social", edges=[
 get_info(graph="social")
 # => {"nodes": 5, "edges": 4, "directed": false}
 
-betweenness_centrality(graph="social")
-# => {"centrality": {"Alice": 0.5, "Bob": 0.5, ...}, ...}
-
-community_detection(graph="social")
-# => {"communities": [["Alice", "Bob", "David"], ["Charlie", "Eve"]], ...}
+shortest_path(graph="social", source="Alice", target="Charlie")
+# The shortest path goes through Bob.
 ```
 
-## Test coverage
-
-650+ tests, 95% line coverage.
+## Running tests
 
 ```bash
-pytest tests/ -v
+python -m pip install -e ".[dev]"
+python -m pytest tests/working/
 ```
 
 ## Limitations
 
-- **In-memory only** -- graphs do not survive server restarts.
-- **stdio transport only** -- no HTTP/SSE endpoint.
-- **Single process** -- not designed for concurrent multi-client access.
-- **NetworkX scale** -- practical for graphs up to ~100K nodes; larger graphs
-  will be slow since NetworkX is pure Python.
+Graphs are held in process memory and can expire after an hour of inactivity.
+The server handles one request at a time over stdio. Review the
+[bulk request limits](../SECURITY.md#bulk-requests) before importing large graphs.
 
 ## Links
 
-- [Source code](https://github.com/Bright-L01/networkx-mcp-server)
+- [Source code](https://github.com/brightlikethelight/networkx-mcp-server)
 - [NetworkX documentation](https://networkx.org/documentation/stable/)
 - [MCP specification](https://spec.modelcontextprotocol.io/)

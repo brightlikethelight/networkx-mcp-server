@@ -35,21 +35,47 @@ Opt-in authentication system, disabled by default for MCP stdio compatibility.
 - No `pickle` deserialization of untrusted data
 - No dynamic code generation from user input
 
+### Optional GitHub workflow controls
+
+The server omits all six workflow tools by default. To restore them, set
+both `NETWORKX_MCP_AUTH=true` and `NETWORKX_MCP_ENABLE_CICD=true` before
+starting a dedicated server for trusted clients. These tools use the
+server's GitHub CLI authority. Use a narrowly scoped account and working
+directory. Trigger, cancel and rerun require write access. Read access
+can still disclose workflow details. Leave both workflow access and GitHub
+credentials out of graph-only sessions.
+
 ### CI/CD Input Sanitization
 
 - Key name validation in CI workflows
 - Flag injection prevention
 - Maximum value length enforcement
 
+### Bulk requests
+
+The server reads these optional positive integer settings at startup.
+An invalid value stops startup. Restart after changing a setting.
+
+| Environment variable | Default | Inclusive maximum per tool call |
+|---|---|---|
+| `NETWORKX_MCP_MAX_NODES_PER_CALL` | 10,000 | Entries in `add_nodes`, including duplicates |
+| `NETWORKX_MCP_MAX_EDGES_PER_CALL` | 100,000 | Entries in `add_edges`, including duplicates |
+| `NETWORKX_MCP_MAX_CSV_BYTES` | 10,000,000 | UTF-8 bytes of decoded `import_csv` text, including headers and newlines |
+
+Oversized calls raise `ResourceLimitExceededError` before graph mutation.
+CSV imports retain a separate 500,000-edge cap. For clients migrating from
+100,000 nodes or 500,000 edges per call, split batches or explicitly set the
+previous maxima. Multibyte CSV text may now exceed the byte budget even when
+its character count is below ten million.
+
 ## NOT Implemented
 
 These are known gaps, listed here so users can make informed decisions.
 
-### Resource Limits
+### Process and graph budgets
 
-There are no limits on graph size (nodes, edges), operation duration,
-or memory consumption. A single request can create an arbitrarily large graph
-or trigger an expensive algorithm. This is tracked as future work.
+Bulk checks run after JSON decoding. They do not cap transport size,
+cumulative graph growth across calls, operation duration or process memory.
 
 ### Rate Limiting
 
@@ -103,7 +129,7 @@ Response target: acknowledgment within 7 days. Fix timeline depends on severity.
 | Input Validation | Implemented | Graph/node/edge ID validation, path traversal prevention |
 | Authentication | Implemented (opt-in) | API key auth, disabled by default |
 | Code Injection | Mitigated | No eval/exec/pickle, safe error messages |
-| Resource Limits | Not implemented | No max nodes, edges, timeout, or memory cap |
+| Resource Limits | Partial | Bulk request caps, no cumulative graph budget |
 | Rate Limiting | Not implemented | All requests processed without throttling |
 | Network Security | N/A | stdio transport, no HTTP listener |
 | Audit Logging | Minimal | Basic Python logging only |

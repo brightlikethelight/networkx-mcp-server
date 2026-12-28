@@ -1,21 +1,21 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "networkx-mcp-server"
-version = "3.1.0"
+version = "4.0.0rc1"
 description = "NetworkX MCP Server - Graph analysis in your AI conversations"
 readme = "README.md"
-license = {text = "MIT"}
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["networkx", "graph", "analysis", "mcp", "ai", "claude", "visualization", "network", "centrality", "community", "workflow"]
 authors = [{name = "Bright Liu", email = "brightliu@college.harvard.edu"}]
 maintainers = [{name = "Bright Liu", email = "brightliu@college.harvard.edu"}]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -28,7 +28,8 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "networkx>=3.0",
+    "networkx>=3.2",
+    "scipy>=1.7.0",  # Required by NetworkX for pagerank + Kamada-Kawai layout
     "numpy>=1.21.0",  # Required for NetworkX and core algorithms
     "matplotlib>=3.5.0",  # Required for graph visualization
     "requests>=2.28.0",  # For API calls to CrossRef, ORCID, etc.
@@ -52,16 +53,15 @@ dev = [
     "pytest-timeout>=2.0.0",  # For --timeout in pytest addopts
     "hypothesis>=6.0.0",  # For property-based testing
     "types-requests>=2.28.0",  # Type stubs for requests
-    "scipy>=1.7.0",  # Required by NetworkX for pagerank + Kamada-Kawai layout
 ]
 
 [project.urls]
-Homepage = "https://github.com/Bright-L01/networkx-mcp-server"
-Repository = "https://github.com/Bright-L01/networkx-mcp-server"
-Issues = "https://github.com/Bright-L01/networkx-mcp-server/issues"
+Homepage = "https://github.com/brightlikethelight/networkx-mcp-server"
+Repository = "https://github.com/brightlikethelight/networkx-mcp-server"
+Issues = "https://github.com/brightlikethelight/networkx-mcp-server/issues"
 
 [project.scripts]
-networkx-mcp = "networkx_mcp.server:main"  # NetworkX MCP Server
+networkx-mcp = "networkx_mcp.__main__:main"  # NetworkX MCP Server
 
 [tool.setuptools.packages.find]
 where = ["src"]

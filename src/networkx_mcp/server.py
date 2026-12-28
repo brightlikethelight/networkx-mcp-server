@@ -19,6 +19,7 @@ from typing import Any, Dict, Optional
 import networkx as nx
 
 from .__version__ import __version__
+from .core.basic_operations import graph_data
 from .errors import ErrorCodes, MCPError, validate_graph_id
 from .tool_registry import build_registry
 
@@ -98,6 +99,8 @@ class NetworkXMCPServer:
         self._registry = build_registry(
             monitoring_enabled=self.monitoring_enabled,
             monitor=self.monitor,
+            cicd_enabled=self.auth_required
+            and os.environ.get("NETWORKX_MCP_ENABLE_CICD", "").lower() == "true",
         )
 
     def tool(self, func: Any) -> Any:
@@ -212,8 +215,7 @@ class NetworkXMCPServer:
                 return {"jsonrpc": "2.0", "id": req_id, "error": result["error"]}
         elif method == "resources/list":
             resources = []
-            for graph_id in graphs:
-                graph = graphs[graph_id]
+            for graph_id, graph in graphs.items():
                 resources.append(
                     {
                         "uri": f"graph://{graph_id}",
@@ -238,7 +240,8 @@ class NetworkXMCPServer:
                     },
                 }
             graph_id = uri[len("graph://") :]
-            if graph_id not in graphs:
+            graph = graphs.get(graph_id)
+            if graph is None:
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
@@ -247,8 +250,7 @@ class NetworkXMCPServer:
                         "message": f"Graph '{graph_id}' not found",
                     },
                 }
-            graph = graphs[graph_id]
-            data = nx.node_link_data(graph, edges="links")  # type: ignore[call-arg]
+            data = graph_data(graph)
             result = {
                 "contents": [
                     {

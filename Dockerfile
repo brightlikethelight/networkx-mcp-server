@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy project files
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY src/ ./src/
 
 # Build wheel
@@ -30,7 +30,7 @@ LABEL org.opencontainers.image.title="NetworkX MCP Server"
 LABEL org.opencontainers.image.description="Academic-focused graph analysis in your AI conversations"
 LABEL org.opencontainers.image.version="${VERSION}"
 LABEL org.opencontainers.image.authors="Bright Liu <brightliu@college.harvard.edu>"
-LABEL org.opencontainers.image.source="https://github.com/Bright-L01/networkx-mcp-server"
+LABEL org.opencontainers.image.source="https://github.com/brightlikethelight/networkx-mcp-server"
 LABEL org.opencontainers.image.licenses="MIT"
 
 # Security: Run as non-root user
@@ -68,6 +68,10 @@ USER mcp
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV MCP_MODE=stdio
+
+# Check the installed artifact on each target platform before image export.
+RUN --mount=type=bind,source=tests/smoke_install.py,target=/tmp/smoke_install.py \
+    python -I /tmp/smoke_install.py
 
 # Health check — verify package is importable (stdio server can't serve HTTP probes)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

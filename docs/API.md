@@ -26,7 +26,15 @@ Create a new graph.
 | `directed` | boolean | no       | false   | Create a directed graph  |
 
 ```json
-{"name": "tools/call", "arguments": {"name": "my_graph", "directed": false}}
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "create_graph",
+    "arguments": {"name": "my_graph", "directed": false}
+  }
+}
 ```
 
 ### add_nodes
@@ -566,7 +574,10 @@ Resolve a DOI to publication metadata via CrossRef. This tool does not require a
 
 ## CI/CD Control
 
-These tools interact with GitHub Actions. They are available when the `networkx_mcp.tools` module is installed.
+These tools interact with GitHub Actions. They are disabled by default.
+Set both `NETWORKX_MCP_AUTH=true` and `NETWORKX_MCP_ENABLE_CICD=true` to enable
+them for trusted clients. Trigger, cancel and rerun require write permission.
+Review [workflow access](../SECURITY.md#optional-github-workflow-controls) first.
 
 ### trigger_workflow
 

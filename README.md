@@ -1,90 +1,76 @@
 # NetworkX MCP Server
 
-**Academic-focused graph analysis in your AI conversations** - The first and only NetworkX MCP server specialized for academic research and citation analysis.
+Analyze an in-memory graph from an MCP client over standard input and output.
+Import an edge list, compute paths and rankings, and export the graph as JSON.
+Optional academic tools query external services such as Crossref. Check coverage
+and attribution before interpreting results or sharing identifiers.
 
-[![CI](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/ci.yml)
-[![Release](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/release.yml/badge.svg)](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/release.yml)
-[![Security](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/security.yml/badge.svg)](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/security.yml)
-[![Docker](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/docker-build.yml/badge.svg)](https://github.com/Bright-L01/networkx-mcp-server/actions/workflows/docker-build.yml)
-[![PyPI](https://img.shields.io/pypi/v/networkx-mcp-server.svg)](https://pypi.org/project/networkx-mcp-server/)
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![NetworkX](https://img.shields.io/badge/NetworkX-3.0%2B-orange.svg)](https://networkx.org/)
-[![MCP](https://img.shields.io/badge/MCP-Compatible-green.svg)](https://modelcontextprotocol.io/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Academic](https://img.shields.io/badge/Academic-Research-red.svg)](https://crossref.org/)
+Upgrading from 2.x or a 3.x source checkout? Follow the
+[migration and rollback guide](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/docs/MIGRATION.md) before stopping your server.
 
-## 🎓 What is this?
+## Try the 4.0.0rc1 prerelease
 
-NetworkX MCP Server enables Large Language Models (like Claude) to perform sophisticated **academic research and citation analysis** directly within conversations. Built specifically for researchers, academics, and students who need to analyze citation networks, calculate author impact metrics, and discover literature patterns.
+Use a fresh Python 3.11+ virtual environment. Keep your previous environment
+available for rollback. The version pin selects the candidate explicitly.
 
-**Stop switching between VOSviewer, CitNetExplorer, and manual analysis. Start doing academic research in your AI conversations.**
-
-### 🎯 Key Features
-
-#### 🔬 Academic Research Tools
-
-- **Citation Network Analysis**: Build citation networks from DOIs using CrossRef API
-- **Author Impact Metrics**: Calculate h-index, total citations, and academic influence
-- **Literature Discovery**: Automated paper recommendations based on citation patterns
-- **Collaboration Analysis**: Map co-authorship networks and identify key researchers
-- **Research Trend Detection**: Analyze publication and citation trends over time
-
-#### 📊 Core Graph Operations
-
-- **43 Graph Tools**: From basic operations to advanced algorithms like PageRank
-- **BibTeX Export**: Export citation networks in academic-standard BibTeX format
-- **CrossRef Integration**: Access 156+ million academic papers via DOI resolution
-- **Visualization**: Generate publication-ready network visualizations
-- **First of Its Kind**: The only academic-focused NetworkX MCP server
-
-## 🌟 Why NetworkX MCP Server for Academic Research?
-
-- **Built for Researchers**: Designed specifically for academic workflows and citation analysis
-- **Real-time Literature Discovery**: Find related papers and collaboration opportunities instantly
-- **Reproducible Research**: Python-based, version-controlled, and shareable analysis workflows
-- **Academic Data Integration**: Direct access to CrossRef's 156+ million paper database
-- **No Enterprise Complexity**: Focus on research, not IT infrastructure
-- **Cost-Effective**: Free alternative to expensive commercial citation analysis tools
-
-## 📦 Installation
-
-```bash
-pip install networkx-mcp-server
+```sh
+python -m pip install networkx-mcp-server==4.0.0rc1
+networkx-mcp --version
 ```
 
-## 🚀 Quick Start
+Use that environment's Python executable in your MCP client configuration.
 
-### 1. Install the server
+## Run the checked-out version
 
-```bash
-pip install networkx-mcp-server
+Use Python 3.11 or newer. The commands below exercise the current source.
+The [2.0.0 package](https://pypi.org/project/networkx-mcp-server/2.0.0/)
+predates these changes and has different dependencies.
+
+From the repository root on macOS or Linux, run
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python -I tests/smoke_install.py
 ```
 
-### 2. Configure Claude Desktop
+On Windows use `py -3.12 -m venv .venv` with Python 3.12 installed and
+replace `.venv/bin/python` with `.venv\Scripts\python.exe`.
+The smoke test starts the installed server, imports a three-node graph and
+checks its ranking. It needs no model or API key. SciPy is installed for
+PageRank and Kamada-Kawai layout, with no explicit import at server startup.
 
-Add to your `claude_desktop_config.json`:
-
-**MacOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+Configure your client with the absolute path to that environment's interpreter.
+For a client that uses an `mcpServers` object, adapt this example.
 
 ```json
 {
   "mcpServers": {
     "networkx": {
-      "command": "python",
+      "command": "/absolute/path/to/.venv/bin/python",
       "args": ["-m", "networkx_mcp"]
     }
   }
 }
 ```
 
-### 3. Restart Claude Desktop
+## Check a result by hand
 
-The NetworkX tools will now be available in your conversations!
+Call these tools in the same session. Each JSON object is the tool's arguments.
 
-### 🧪 Test It Works
+1. **import_csv** with `{"graph":"path","csv_data":"source,target\na,b\nb,c\n"}`
+2. **pagerank** with `{"graph":"path"}`
 
-Ask Claude: "Create a graph called 'test', add nodes 1, 2, 3 with edges between them, then find the shortest path from 1 to 3"
+The graph is undirected by default. Both endpoints send all their outgoing
+probability to the center. With damping 0.85, the center's score satisfies
+`b = 0.15/3 + 0.85*(1-b)`, so expect about 0.486486 for b and 0.256757 each
+for a and c. The tool returns at most ten ranked nodes. The output on larger
+graphs can sum to less than one.
+
+Graphs live in process memory. Reading a graph refreshes its one-hour idle
+timer. Size or memory pressure can evict it earlier. Export important results
+before closing your session. Use a trusted local client and review the
+[bulk limits and optional workflow tools](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/SECURITY.md) before deployment.
 
 ## 📊 Available Operations
 
@@ -136,93 +122,13 @@ Ask Claude: "Create a graph called 'test', add nodes 1, 2, 3 with edges between 
 - `import_csv` - Load graphs from edge lists
 - `export_json` - Export graphs in standard formats
 
-### Academic Research Example
-
-```
-Human: Analyze citation patterns for the paper "Attention Is All You Need"
-
-Claude: I'll help you analyze citation patterns for that influential paper.
-
-[Resolves DOI: 10.5555/3295222.3295349]
-Found paper: "Attention Is All You Need" by Vaswani et al. (2017)
-Citations: 82,892 | Journal: NIPS
-
-[Builds citation network from seed DOI]
-Built citation network with 847 nodes and 2,341 edges from 2-hop analysis
-
-[Analyzes author impact]
-Ashish Vaswani: h-index 45, total citations 127,436
-Most impactful paper: "Attention Is All You Need" (82,892 citations)
-
-[Finds collaboration patterns]
-Key collaborators: Noam Shazeer (Google), Niki Parmar (Google)
-Research cluster: Google Brain team with 47 collaborations
-
-[Detects research trends]
-Trend: MASSIVE INCREASE in attention mechanism research post-2017
-2017: 12 papers → 2023: 3,847 papers (320x growth)
-
-[Recommends related papers]
-Top recommendations based on co-citation patterns:
-1. "BERT: Pre-training of Deep Bidirectional Transformers" (2018)
-2. "GPT-2: Language Models are Unsupervised Multitask Learners" (2019)
-3. "RoBERTa: A Robustly Optimized BERT Pretraining Approach" (2019)
-
-[Exports BibTeX]
-Generated BibTeX file with 847 entries ready for LaTeX integration
-```
-
-## 🎓 Academic Use Cases
-
-### 1. Literature Review & Meta-Analysis
-
-- Automatically expand citation networks from key papers
-- Identify research gaps and emerging trends
-- Calculate field-wide impact metrics
-- Generate comprehensive BibTeX databases
-
-### 2. Collaboration Network Analysis
-
-- Map research collaborations within and across institutions
-- Identify key researchers and potential collaborators
-- Analyze interdisciplinary connections
-- Study research community evolution
-
-### 3. Citation Pattern Analysis
-
-- Track knowledge diffusion through citation networks
-- Identify influential papers and breakthrough research
-- Analyze citation bias and self-citation patterns
-- Study geographic and institutional citation patterns
-
-### 4. Research Trend Detection
-
-- Identify emerging research areas and hot topics
-- Analyze publication volume and citation trends
-- Track research lifecycle from emergence to maturity
-- Predict future research directions
-
-### 5. Academic Impact Assessment
-
-- Calculate comprehensive author impact metrics
-- Compare researchers across different career stages
-- Analyze journal and conference impact patterns
-- Study citation half-life and research longevity
-
-## 📈 Performance
-
-- **Memory**: ~70MB (including Python, NetworkX, and visualization)
-- **Graph Size**: Tested up to 10,000 nodes
-- **Operations**: Most complete in milliseconds
-- **Visualization**: 1-2 seconds for complex graphs
-
 ## 🛠️ Development
 
 ### Running from Source
 
 ```bash
 # Clone the repository
-git clone https://github.com/Bright-L01/networkx-mcp-server
+git clone https://github.com/brightlikethelight/networkx-mcp-server
 cd networkx-mcp-server
 
 # Install dependencies
@@ -240,12 +146,12 @@ pytest tests/working/
 
 ## 📚 Documentation
 
-- [API Reference](docs/API.md) - Detailed operation descriptions
-- [Contributing](CONTRIBUTING.md) - How to contribute
+- [API Reference](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/docs/API.md) - Detailed operation descriptions
+- [Contributing](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/CONTRIBUTING.md) - How to contribute
 
 ## 🤝 Contributing
 
-We welcome contributions! This is the first NetworkX MCP server, and there's lots of room for improvement:
+Include a minimal graph you can share, the expected result, the actual result and the server version. Omit private data and credentials. Useful contributions include
 
 - Add more graph algorithms
 - Improve visualization options
@@ -255,7 +161,7 @@ We welcome contributions! This is the first NetworkX MCP server, and there's lot
 
 ## 📄 License
 
-MIT License - See [LICENSE](LICENSE) for details.
+MIT License - See [LICENSE](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/LICENSE) for details.
 
 ## 🙏 Acknowledgments
 

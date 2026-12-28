@@ -205,7 +205,7 @@ class TestBuildRegistry:
 
     def test_cicd_tools_when_module_available(self):
         """CI/CD tools register when networkx_mcp.tools is importable."""
-        reg = build_registry()
+        reg = build_registry(cicd_enabled=True)
         # The module exists in this codebase, so CI/CD tools should be registered
         cicd_tools = [
             "trigger_workflow",
@@ -215,11 +215,13 @@ class TestBuildRegistry:
             "get_dora_metrics",
             "analyze_workflow_failures",
         ]
+        default = build_registry()
         for name in cicd_tools:
+            assert name not in default
             assert name in reg, f"CI/CD tool {name} missing from registry"
 
     @patch("importlib.util.find_spec", return_value=None)
     def test_cicd_tools_absent_when_module_missing(self, mock_spec):
-        reg = build_registry()
+        reg = build_registry(cicd_enabled=True)
         assert "trigger_workflow" not in reg
         assert "get_workflow_status" not in reg

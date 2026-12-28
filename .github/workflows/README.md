@@ -16,8 +16,9 @@ This directory contains the CI/CD pipelines for the NetworkX MCP Server project.
 
 ### 🚀 Release (`release.yml`)
 
-- **Trigger**: Git tags matching `v*` pattern
-- **Purpose**: Automated release to PyPI and Docker Hub
+- Production requires a stable `vMAJOR.MINOR.PATCH` tag. A push of a matching version tag or a production dispatch on that tag publishes to GHCR, PyPI and GitHub Releases.
+- A manual staging run builds and tests the distributions and images without publishing them. It uploads temporary workflow artifacts.
+- Confirm package ownership, version and release approval before creating a remote tag. Publication across registries is not atomic.
 - **Jobs**:
   - **Validate**: Comprehensive testing and version validation
   - **Build Python**: Creates wheel and source distributions
