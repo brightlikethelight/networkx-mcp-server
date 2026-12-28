@@ -121,6 +121,10 @@ class NetworkXMCPServer:
         params = request.get("params", {})
         req_id = request.get("id")
 
+        # This MCP notification carries no privileges and needs no reply.
+        if method == "notifications/initialized" and "id" not in request:
+            return None
+
         # Handle authentication if required
         auth_data = None
         if self.auth and method not in ["initialize", "initialized"]:
