@@ -8,13 +8,13 @@ Get your development environment ready for contributing to NetworkX MCP Server i
 
 ```bash
 # Clone the repository
-git clone https://github.com/brightliu/networkx-mcp-server.git
+git clone https://github.com/brightlikethelight/networkx-mcp-server.git
 cd networkx-mcp-server
 
 # Create venv and install
 python -m venv venv
 source venv/bin/activate  # or venv\Scripts\activate on Windows
-pip install -e ".[dev,all]"
+pip install -e ".[dev]"
 
 # Set up pre-commit hooks
 pre-commit install
@@ -53,7 +53,7 @@ If you prefer manual setup or need to customize the process:
 
     ```bash
     # Install development dependencies
-    pip install -e ".[dev,all]"
+    pip install -e ".[dev]"
 
     # Verify installation
     python -c "import networkx_mcp; print('✓ Success')"
@@ -230,7 +230,7 @@ source venv/bin/activate
 git pull origin main
 
 # 3. Install/update dependencies
-pip install -e ".[dev,all]"
+pip install -e ".[dev]"
 
 # 4. Start development server
 python -m networkx_mcp
@@ -372,7 +372,7 @@ Hooks run automatically on commit:
     source venv/bin/activate
 
     # Reinstall in development mode
-    pip install -e ".[dev,all]"
+    pip install -e ".[dev]"
     ```
 
 !!! question "Pre-commit hooks failing?"
@@ -514,8 +514,8 @@ mypy src/networkx_mcp/
 ### Resources
 
 - **📖 Documentation**: [Full docs](../index.md)
-- **💬 Discussions**: [GitHub Discussions](https://github.com/brightliu/networkx-mcp-server/discussions)
-- **🐛 Issues**: [Report bugs](https://github.com/brightliu/networkx-mcp-server/issues)
+- **💬 Discussions**: [GitHub Discussions](https://github.com/brightlikethelight/networkx-mcp-server/discussions)
+- **🐛 Issues**: [Report bugs](https://github.com/brightlikethelight/networkx-mcp-server/issues)
 - **📧 Email**: [dev-support@networkx-mcp-server.com](mailto:dev-support@networkx-mcp-server.com)
 
 ### Development Community
@@ -531,19 +531,19 @@ Ready to contribute? Check out:
 
 <div class="grid cards" markdown>
 
-- [:material-bug: **Good First Issues**](https://github.com/brightliu/networkx-mcp-server/labels/good%20first%20issue)
+- [:material-bug: **Good First Issues**](https://github.com/brightlikethelight/networkx-mcp-server/labels/good%20first%20issue)
 
     Perfect for new contributors
 
-- [:material-code-braces: **Architecture Guide**](architecture.md)
+- [:material-code-braces: **Code Organization**](../../CONTRIBUTING.md#3-code-organization)
 
     Understand the codebase structure
 
-- [:material-test-tube: **Testing Guide**](testing.md)
+- [:material-test-tube: **Testing Guide**](../../CONTRIBUTING.md#testing)
 
     Learn our testing practices
 
-- [:material-source-pull: **Contributing Guide**](contributing.md)
+- [:material-source-pull: **Contributing Guide**](../../CONTRIBUTING.md)
 
     Full contribution guidelines
 

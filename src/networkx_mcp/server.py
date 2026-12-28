@@ -240,8 +240,8 @@ class NetworkXMCPServer:
                     },
                 }
             graph_id = uri[len("graph://") :]
-            graph = graphs.get(graph_id)
-            if graph is None:
+            resource_graph = graphs.get(graph_id)
+            if resource_graph is None:
                 return {
                     "jsonrpc": "2.0",
                     "id": req_id,
@@ -250,7 +250,7 @@ class NetworkXMCPServer:
                         "message": f"Graph '{graph_id}' not found",
                     },
                 }
-            data = graph_data(graph)
+            data = graph_data(resource_graph)
             result = {
                 "contents": [
                     {
