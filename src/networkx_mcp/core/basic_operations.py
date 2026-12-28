@@ -282,7 +282,9 @@ def import_csv(
     if size > max_csv_bytes:
         raise ResourceLimitExceededError("csv_data_size", max_csv_bytes, size)
     # Parse CSV data
-    reader = csv.reader(io.StringIO(csv_data))
+    reader = csv.reader(
+        io.StringIO(csv_data.removeprefix("\ufeff"), newline=""), skipinitialspace=True
+    )
     edges = []
 
     # Skip header if it looks like one
@@ -291,8 +293,8 @@ def import_csv(
         first_row
         and len(first_row) >= 2
         and not (
-            first_row[0].lower() in ["source", "from"]
-            and first_row[1].lower() in ["target", "to"]
+            first_row[0].strip().lower() in ["source", "from"]
+            and first_row[1].strip().lower() in ["target", "to"]
         )
     ):
         edges.append((first_row[0].strip(), first_row[1].strip()))

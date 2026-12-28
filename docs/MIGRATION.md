@@ -56,6 +56,31 @@ can divide by zero, and drawing some graphs fails with NumPy 2.
 - SciPy installs with the server. Budget for the extra dependency on
   machines that previously ran without it.
 
+## Check data before export
+
+For **4.0.0rc1**, compare the exported attributes to the original input.
+The resource and JSON export share a serializer and can agree even when
+metadata has been lost.
+
+- Node-link output uses `id` for node identity and `source` and `target`
+  for edge endpoints. Before closing the old session, retrieve conflicting
+  values with `get_node_attributes` or `get_edge_attributes`. Save them as
+  `external_id`, `origin` or `destination_label` when rebuilding.
+- Keep node IDs distinct as strings across all calls. The number `1` and
+  string `"1"` can coexist in the graph, but both become `"1"` as JSON
+  object keys. Check the source before trusting a score map. Use distinct
+  labels such as `number:1` and `text:1` if they represent different nodes.
+- Decode spreadsheet exports with `utf-8-sig` and use exactly `source,target`
+  on the first line. Inspect edge counts for an accidental header edge.
+- After a failed batch in rc1, inspect the affected records. Earlier
+  entries may already have been applied.
+
+The development checkout rejects reserved attributes and ambiguous score
+maps. It validates attribute batches before applying them and recognizes
+a leading byte order mark and spaces in CSV headers. It also reports actual
+changes for `added` and `removed`. Clients counting submitted entries should
+use their input length instead.
+
 ## Switch or roll back
 
 Rebuild a representative graph in the candidate. Compare directedness,

@@ -121,6 +121,8 @@ def build_registry(
                         "type": "array",
                         "items": {
                             "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
                             "items": {"type": ["string", "number"]},
                         },
                     },
@@ -202,6 +204,8 @@ def build_registry(
                         "type": "array",
                         "items": {
                             "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
                             "items": {"type": ["string", "number"]},
                         },
                     },
@@ -216,7 +220,7 @@ def build_registry(
     registry.register(
         ToolDef(
             name="shortest_path",
-            description="Find shortest path between nodes",
+            description="Find a path with the fewest edges (ignores weights)",
             input_schema={
                 "type": "object",
                 "properties": {
@@ -233,7 +237,7 @@ def build_registry(
     registry.register(
         ToolDef(
             name="get_neighbors",
-            description="Get all neighbors of a node",
+            description="Get neighbors, or outgoing successors for a directed graph",
             input_schema={
                 "type": "object",
                 "properties": {
@@ -256,7 +260,7 @@ def build_registry(
                     "graph": {"type": "string"},
                     "attributes": {
                         "type": "object",
-                        "description": "Map of node -> {attr: value}",
+                        "description": "Node attribute maps. The key id is reserved for export.",
                     },
                 },
                 "required": ["graph", "attributes"],
@@ -302,7 +306,7 @@ def build_registry(
                             },
                             "required": ["source", "target", "attr", "value"],
                         },
-                        "description": "List of {source, target, attr, value}",
+                        "description": "List of {source, target, attr, value}. The attr name cannot be source or target.",
                     },
                 },
                 "required": ["graph", "attributes"],

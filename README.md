@@ -22,7 +22,14 @@ Use that environment's Python executable in your MCP client configuration.
 
 ## Run the checked-out version
 
-Use Python 3.11 or newer. The commands below exercise the current source.
+Use Python 3.11 or newer. To reproduce the published prerelease from source,
+check out its tag first. Skip this step to test your current checkout.
+
+```sh
+git clone --branch python-4.0.0rc1 --depth 1 https://github.com/brightlikethelight/networkx-mcp-server.git
+cd networkx-mcp-server
+```
+
 The [2.0.0 package](https://pypi.org/project/networkx-mcp-server/2.0.0/)
 predates these changes and has different dependencies.
 
@@ -92,8 +99,8 @@ before closing your session. Use a trusted local client and review the
 - `get_info` - Get basic graph statistics
 - `list_graphs` - List all stored graphs
 - `delete_graph` - Delete a graph from storage
-- `shortest_path` - Find optimal paths between nodes
-- `get_neighbors` - Get all neighbors of a node
+- `shortest_path` - Find paths with the fewest edges, ignoring weights
+- `get_neighbors` - List neighbors (outgoing successors for directed graphs)
 - `set_node_attributes` / `get_node_attributes` - Manage node metadata
 - `set_edge_attributes` / `get_edge_attributes` - Manage edge weights and metadata
 

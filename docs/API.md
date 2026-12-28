@@ -16,6 +16,14 @@ Parameters are passed as `arguments` inside the request.
 
 ## Graph Management
 
+In the development checkout, `added` and `removed` count actual changes.
+Repeated additions and removals of absent records contribute zero.
+Node attributes cannot use `id`. Edge attributes cannot use `source` or
+`target`. The server validates each attribute batch before changing the graph.
+Use unique string IDs when combining CSV and JSON. Algorithms producing
+node maps reject ambiguous JSON keys such as `1` and `"1"`.
+See the [migration notes](MIGRATION.md#check-data-before-export) for rc1.
+
 ### create_graph
 
 Create a new graph.
