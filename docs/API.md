@@ -16,6 +16,14 @@ Parameters are passed as `arguments` inside the request.
 
 ## Graph Management
 
+In 4.0.0rc2, `added` and `removed` count actual changes.
+Repeated additions and removals of absent records contribute zero.
+Node attributes cannot use `id`. Edge attributes cannot use `source` or
+`target`. The server validates each attribute batch before changing the graph.
+Use unique string IDs when combining CSV and JSON. Algorithms producing
+node maps reject ambiguous JSON keys such as `1` and `"1"`.
+See the [migration notes](MIGRATION.md#check-data-before-export) for rc1.
+
 ### create_graph
 
 Create a new graph.
@@ -26,7 +34,15 @@ Create a new graph.
 | `directed` | boolean | no       | false   | Create a directed graph  |
 
 ```json
-{"name": "tools/call", "arguments": {"name": "my_graph", "directed": false}}
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "create_graph",
+    "arguments": {"name": "my_graph", "directed": false}
+  }
+}
 ```
 
 ### add_nodes
@@ -566,7 +582,10 @@ Resolve a DOI to publication metadata via CrossRef. This tool does not require a
 
 ## CI/CD Control
 
-These tools interact with GitHub Actions. They are available when the `networkx_mcp.tools` module is installed.
+These tools interact with GitHub Actions. They are disabled by default.
+Set both `NETWORKX_MCP_AUTH=true` and `NETWORKX_MCP_ENABLE_CICD=true` to enable
+them for trusted clients. Trigger, cancel and rerun require write permission.
+Review [workflow access](../SECURITY.md#optional-github-workflow-controls) first.
 
 ### trigger_workflow
 

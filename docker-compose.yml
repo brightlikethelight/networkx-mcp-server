@@ -4,10 +4,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: networkx-mcp:3.1.0
+    image: networkx-mcp:4.0.0rc2
     container_name: networkx-mcp-server
     stdin_open: true # Keep stdin open (-i flag)
-    tty: true # Allocate pseudo-TTY (-t flag)
+    tty: false # Keep diagnostics separate from JSON on stdout
     init: true # Use init process for signal handling
     # No ports - stdio only
     environment:

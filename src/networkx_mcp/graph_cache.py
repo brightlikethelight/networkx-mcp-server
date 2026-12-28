@@ -37,7 +37,7 @@ class CachedGraph:
 
     def touch(self) -> None:
         """Update last access time and increment counter."""
-        self.last_accessed = time.time()
+        self.last_accessed = time.monotonic()
         self.access_count += 1
 
 
@@ -62,13 +62,13 @@ class GraphCache:
 
         Args:
             max_size: Maximum number of graphs to cache
-            ttl_seconds: Time to live for cached graphs in seconds
+            ttl_seconds: Maximum idle seconds between successful reads
             max_memory_mb: Maximum memory usage in MB before eviction
             cleanup_interval: Interval between cleanup runs in seconds
         """
         self._cache: OrderedDict[str, CachedGraph] = OrderedDict()
         self._lock = threading.RLock()
-        self._shutdown = False
+        self._shutdown = threading.Event()
         self.max_size = max_size
         self.ttl_seconds = ttl_seconds
         self.max_memory_mb = max_memory_mb
@@ -152,7 +152,7 @@ class GraphCache:
 
             # Add to cache
             self._cache[key] = CachedGraph(
-                graph=graph, created_at=time.time(), last_accessed=time.time()
+                graph=graph, created_at=time.monotonic(), last_accessed=time.monotonic()
             )
 
             logger.debug(f"Cached graph {key} ({graph.number_of_nodes()} nodes)")
@@ -181,9 +181,16 @@ class GraphCache:
             self.evictions += count
             logger.info(f"Cleared {count} graphs from cache")
 
+    def snapshot(self) -> List[Tuple[str, nx.Graph]]:
+        """Copy live references without changing idle deadlines or LRU order."""
+        with self._lock:
+            self._remove_expired()
+            return [(key, entry.graph) for key, entry in self._cache.items()]
+
     def list_graphs(self) -> List[str]:
         """Get list of cached graph keys."""
         with self._lock:
+            self._remove_expired()
             return list(self._cache.keys())
 
     def get_stats(self) -> Dict[str, Any]:
@@ -204,8 +211,8 @@ class GraphCache:
 
     def _is_expired(self, cached: CachedGraph) -> bool:
         """Check if a cached graph has expired."""
-        age = time.time() - cached.created_at
-        return age > self.ttl_seconds
+        idle = time.monotonic() - cached.last_accessed
+        return idle > self.ttl_seconds
 
     def _evict_lru(self) -> None:
         """Evict least recently used graph."""
@@ -233,33 +240,25 @@ class GraphCache:
 
     def _cleanup_loop(self) -> None:
         """Background thread for periodic cleanup."""
-        while not self._shutdown:
+        while not self._shutdown.wait(self.cleanup_interval):
             try:
-                time.sleep(self.cleanup_interval)
-                if not self._shutdown:
-                    self._cleanup()
-            except (
-                Exception
-            ) as e:  # Broad catch intentional: daemon thread must not crash
+                self._cleanup()
+            except Exception as e:  # Keep the daemon alive after transient failures.
                 logger.error(f"Cleanup error: {e}")
-                if self._shutdown:
-                    break
+
+    def _remove_expired(self) -> None:
+        """Discard expired entries while the caller holds the cache lock."""
+        expired = [key for key, entry in self._cache.items() if self._is_expired(entry)]
+        for key in expired:
+            del self._cache[key]
+        self.evictions += len(expired)
+        if expired:
+            logger.info("Cleaned up %d expired graphs", len(expired))
 
     def _cleanup(self) -> None:
         """Clean up expired graphs."""
         with self._lock:
-            expired_keys = []
-
-            for key, cached in self._cache.items():
-                if self._is_expired(cached):
-                    expired_keys.append(key)
-
-            for key in expired_keys:
-                del self._cache[key]
-                self.evictions += 1
-
-            if expired_keys:
-                logger.info(f"Cleaned up {len(expired_keys)} expired graphs")
+            self._remove_expired()
 
             # Check memory limit
             if self._get_memory_usage_mb() > self.max_memory_mb:
@@ -267,7 +266,7 @@ class GraphCache:
 
     def shutdown(self) -> None:
         """Shutdown the cache and stop background thread."""
-        self._shutdown = True
+        self._shutdown.set()
         if hasattr(self, "_cleanup_thread") and self._cleanup_thread.is_alive():
             self._cleanup_thread.join(timeout=1.0)
 
@@ -330,13 +329,13 @@ class GraphDict(dict):
             return args[0]
         raise KeyError(key)
 
-    def values(self) -> List[Optional[nx.Graph]]:  # type: ignore[override]
+    def values(self) -> List[nx.Graph]:  # type: ignore[override]
         """Return all cached graph objects."""
-        return [self._cache.get(k) for k in self._cache.list_graphs()]
+        return [graph for _, graph in self._cache.snapshot()]
 
-    def items(self) -> List[Tuple[str, Optional[nx.Graph]]]:  # type: ignore[override]
+    def items(self) -> List[Tuple[str, nx.Graph]]:  # type: ignore[override]
         """Return (key, graph) pairs for all cached graphs."""
-        return [(k, self._cache.get(k)) for k in self._cache.list_graphs()]
+        return self._cache.snapshot()
 
     def update(self, other: Any = (), /, **kwargs: Any) -> None:  # type: ignore[override]
         """Update cache from dict or keyword args."""

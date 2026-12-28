@@ -43,6 +43,10 @@ jobs:
         run: |
           uv pip install --system -e ".[dev]"
 
+      - name: Exercise the minimum supported NetworkX on Python 3.11
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: uv pip install --system "networkx==3.2"
+
       - name: Run linting
         run: |
           ruff check . --output-format=github
@@ -62,7 +66,7 @@ jobs:
           python -c "from networkx_mcp import server; print('✅ MCP server imports successfully')"
 
           # Test CLI entry point
-          networkx-mcp --version || echo "CLI not available in test environment"
+          python -m networkx_mcp --version
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == env.PYTHON_VERSION_DEFAULT
@@ -166,14 +170,14 @@ jobs:
 
       - name: Test installation
         run: |
-          # Test wheel installation
-          pip install dist/*.whl
-          python -c "from networkx_mcp import server; print('✅ Package imports successfully')"
-          pip uninstall -y networkx-mcp-server
-
-          # Test sdist installation
-          pip install dist/*.tar.gz
-          python -c "from networkx_mcp import server; print('✅ Package imports successfully')"
+          for artifact in dist/*.whl dist/*.tar.gz; do
+            python -m venv --clear "$RUNNER_TEMP/runtime"
+            "$RUNNER_TEMP/runtime/bin/python" -m pip install "$artifact"
+            "$RUNNER_TEMP/runtime/bin/python" -I tests/smoke_install.py
+          done
+          # Exercise the oldest supported node-link API on the installed sdist.
+          "$RUNNER_TEMP/runtime/bin/python" -m pip install "networkx==3.2"
+          "$RUNNER_TEMP/runtime/bin/python" -I tests/smoke_install.py
 
   # All tests passed
   ci-success:

@@ -147,13 +147,32 @@ class TestLRUEviction:
 
 
 class TestTTLExpiration:
+    def test_access_refreshes_idle_deadline_but_membership_does_not(self, cache):
+        with patch("networkx_mcp.graph_cache.time") as clock:
+            clock.monotonic.return_value = 100
+            graph = _make_graph()
+            cache.put("active", graph)
+            cache.put("idle", _make_graph())
+            clock.monotonic.return_value = 109
+            assert cache.get("active") is graph
+            assert cache.has("idle")
+            clock.monotonic.return_value = 111
+            cache._cleanup()
+            assert cache.has("active")
+            assert not cache.has("idle")
+            clock.monotonic.return_value = 119
+            assert cache.has("active")
+            clock.monotonic.return_value = 120
+            assert cache.get("active") is None
+            assert cache.evictions == 2
+
     def test_expired_graph_returns_none(self, cache):
         cache.put("g", _make_graph())
 
         # Fast-forward time past TTL
         with patch("networkx_mcp.graph_cache.time") as mock_time:
             # The put already happened with real time; mock only affects get
-            mock_time.time.return_value = time.time() + cache.ttl_seconds + 1
+            mock_time.monotonic.return_value = time.monotonic() + cache.ttl_seconds + 1
             result = cache.get("g")
 
         assert result is None
@@ -162,7 +181,7 @@ class TestTTLExpiration:
         cache.put("g", _make_graph())
 
         with patch("networkx_mcp.graph_cache.time") as mock_time:
-            mock_time.time.return_value = time.time() + cache.ttl_seconds + 1
+            mock_time.monotonic.return_value = time.monotonic() + cache.ttl_seconds + 1
             cache.get("g")
 
         assert cache.misses == 1
@@ -172,8 +191,7 @@ class TestTTLExpiration:
         cache.put("g", _make_graph())
 
         with patch("networkx_mcp.graph_cache.time") as mock_time:
-            mock_time.time.return_value = time.time() + cache.ttl_seconds - 1
-            mock_time.sleep = time.sleep  # keep sleep working
+            mock_time.monotonic.return_value = time.monotonic() + cache.ttl_seconds - 1
             result = cache.get("g")
 
         assert result is not None
@@ -186,7 +204,7 @@ class TestTTLExpiration:
         c.put("old", _make_graph())
 
         with patch("networkx_mcp.graph_cache.time") as mock_time:
-            mock_time.time.return_value = time.time() + 6
+            mock_time.monotonic.return_value = time.monotonic() + 6
             c._cleanup()
 
         assert c.get("old") is None
@@ -388,7 +406,7 @@ class TestCacheStatistics:
         cache.put("g", _make_graph())
 
         with patch("networkx_mcp.graph_cache.time") as mock_time:
-            mock_time.time.return_value = time.time() + cache.ttl_seconds + 1
+            mock_time.monotonic.return_value = time.monotonic() + cache.ttl_seconds + 1
             cache.get("g")
 
         stats = cache.get_stats()
@@ -498,17 +516,16 @@ class TestShutdown:
         c = GraphCache(
             max_size=5, ttl_seconds=10, max_memory_mb=500, cleanup_interval=9999
         )
-        assert c._shutdown is False
+        assert not c._shutdown.is_set()
         c.shutdown()
-        assert c._shutdown is True
+        assert c._shutdown.is_set()
 
     def test_shutdown_joins_cleanup_thread(self):
         c = GraphCache(
             max_size=5, ttl_seconds=10, max_memory_mb=500, cleanup_interval=9999
         )
         c.shutdown()
-        # After shutdown the daemon thread should have been joined (or is dead)
-        assert not c._cleanup_thread.is_alive() or c._cleanup_thread.daemon
+        assert not c._cleanup_thread.is_alive()
 
     def test_double_shutdown_is_safe(self):
         c = GraphCache(

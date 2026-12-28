@@ -456,3 +456,37 @@ async def test_notification_no_response(server):
         {"jsonrpc": "2.0", "method": "initialized", "params": {}}
     )
     assert resp is None
+
+
+@pytest.mark.parametrize("method", ["resources/list", "list_graphs"])
+async def test_listing_omits_expired_graphs_without_extending_idle_time(server, method):
+    from unittest.mock import patch
+    from networkx_mcp.graph_cache import get_graph_cache
+
+    await _init_server(server)
+    request = (
+        _resources_list()
+        if method == "resources/list"
+        else _tool_call("list_graphs", {})
+    )
+
+    async def names():
+        reply = await server.handle_request(request)
+        entries = (
+            reply["result"]["resources"]
+            if method == "resources/list"
+            else _parse_tool_text(reply)["graphs"]
+        )
+        return [item["name"] for item in entries]
+
+    ttl = get_graph_cache().ttl_seconds
+    with patch("networkx_mcp.graph_cache.time") as clock:
+        clock.monotonic.return_value = 0
+        await server.handle_request(_tool_call("create_graph", {"name": "old"}))
+        clock.monotonic.return_value = ttl / 2
+        await server.handle_request(_tool_call("create_graph", {"name": "recent"}))
+        assert await names() == ["old", "recent"]
+        clock.monotonic.return_value = ttl + 1
+        assert await names() == ["recent"]
+        clock.monotonic.return_value = 2 * ttl
+        assert await names() == []

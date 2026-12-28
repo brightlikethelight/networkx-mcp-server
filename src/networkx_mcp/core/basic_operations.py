@@ -5,6 +5,7 @@ These are compatibility functions for existing code.
 
 import base64
 import csv
+import inspect
 import io
 from typing import Any, Dict, List, Optional, Union
 
@@ -256,32 +257,47 @@ def visualize_graph(
     }
 
 
+DEFAULT_MAX_CSV_BYTES = 10_000_000
+
+
 def import_csv(
     graph_name: str,
     csv_data: str,
     directed: bool = False,
     graphs: Optional[Dict[str, Any]] = None,
+    *,
+    max_csv_bytes: int = DEFAULT_MAX_CSV_BYTES,
 ) -> Dict[str, Union[str, int]]:
-    """Import graph from CSV edge List[Any] - compatibility function."""
+    """Import a CSV edge list after checking its UTF-8 size."""
     if graphs is None:
         graphs = {}
-    if len(csv_data) > 10_000_000:
-        raise ResourceLimitExceededError(
-            "csv_data_size", "10MB", f"{len(csv_data)} bytes"
+    # Avoid allocating a second full copy of a large request.
+    size = len(csv_data)
+    if not csv_data.isascii():
+        chunk = 64 * 1024
+        size = sum(
+            len(csv_data[i : i + chunk].encode("utf-8"))
+            for i in range(0, len(csv_data), chunk)
         )
+    if size > max_csv_bytes:
+        raise ResourceLimitExceededError("csv_data_size", max_csv_bytes, size)
     # Parse CSV data
-    reader = csv.reader(io.StringIO(csv_data))
+    reader = csv.reader(
+        io.StringIO(csv_data.removeprefix("\ufeff"), newline=""), skipinitialspace=True
+    )
     edges = []
 
     # Skip header if it looks like one
     first_row = next(reader, None)
-    if first_row and not (
-        first_row[0].lower() in ["source", "from"]
-        and first_row[1].lower() in ["target", "to"]
+    if (
+        first_row
+        and len(first_row) >= 2
+        and not (
+            first_row[0].strip().lower() in ["source", "from"]
+            and first_row[1].strip().lower() in ["target", "to"]
+        )
     ):
-        # Not a header, add it as an edge
-        if len(first_row) >= 2:
-            edges.append((first_row[0].strip(), first_row[1].strip()))
+        edges.append((first_row[0].strip(), first_row[1].strip()))
 
     for row in reader:
         if len(row) >= 2:
@@ -303,6 +319,14 @@ def import_csv(
     }
 
 
+def graph_data(graph: nx.Graph) -> Dict[str, Any]:
+    """Keep the MCP node-link wire format stable across NetworkX 3.x."""
+    # Before 3.4 the default was links and the edges keyword did not exist.
+    if "edges" in inspect.signature(nx.node_link_data).parameters:
+        return nx.node_link_data(graph, edges="links")  # type: ignore[call-arg]
+    return nx.node_link_data(graph)
+
+
 def export_json(
     graph_name: str, graphs: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
@@ -313,8 +337,7 @@ def export_json(
         raise GraphNotFoundError(graph_name)
     graph = graphs[graph_name]
 
-    # Convert to node-link format (explicit edges="links" for NX 3.6+ compatibility)
-    data = nx.node_link_data(graph, edges="links")  # type: ignore[call-arg]
+    data = graph_data(graph)
 
     return {
         "graph_data": data,

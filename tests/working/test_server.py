@@ -85,10 +85,11 @@ def auth_server(tmp_path):
 
 
 @pytest.fixture
-def read_only_server(tmp_path):
+def read_only_server(tmp_path, monkeypatch):
     """Return an auth-enabled server with a read-only API key."""
     key_file = tmp_path / "api_keys.json"
     mgr = APIKeyManager(storage_path=key_file)
+    monkeypatch.setenv("NETWORKX_MCP_ENABLE_CICD", "true")
     raw_key = mgr.generate_key("readonly-key", permissions={"read"})
 
     srv = NetworkXMCPServer(auth_required=True)
@@ -605,16 +606,17 @@ class TestToolErrorHandling:
         assert resp["id"] is not None
 
     @pytest.mark.asyncio
-    async def test_cicd_tool_unavailable_returns_error(self, server):
+    async def test_cicd_tool_unavailable_returns_error(self, read_only_server):
         """CI/CD tools return proper JSON-RPC error when tools module unavailable."""
         import sys
         from unittest.mock import patch
 
+        server, _ = read_only_server
         await _init_server(server)
         # Temporarily make the tools module unimportable
         with patch.dict(sys.modules, {"networkx_mcp.tools": None}):
-            resp = await server.handle_request(
-                _tool_call("trigger_workflow", {"workflow": "ci.yml"})
+            resp = await server._call_tool(
+                {"name": "trigger_workflow", "arguments": {}}
             )
         assert "error" in resp
         assert resp["error"]["code"] == ErrorCodes.METHOD_NOT_FOUND
@@ -957,7 +959,11 @@ class TestAuthenticationFlow:
         assert content["nodes"] == 0
 
     @pytest.mark.asyncio
-    async def test_read_only_key_blocked_on_write(self, read_only_server):
+    @pytest.mark.parametrize(
+        "tool",
+        ["create_graph", "trigger_workflow", "cancel_workflow", "rerun_failed_jobs"],
+    )
+    async def test_read_only_key_blocked_on_write(self, read_only_server, tool):
         srv, ro_key = read_only_server
         await _init_server(srv)
         resp = await srv.handle_request(
@@ -966,7 +972,7 @@ class TestAuthenticationFlow:
                 "id": 14,
                 "method": "tools/call",
                 "params": {
-                    "name": "create_graph",
+                    "name": tool,
                     "arguments": {"name": "ronly"},
                     "api_key": ro_key,
                 },
@@ -1112,11 +1118,11 @@ class TestMainEntryPoint:
 
         from unittest.mock import patch
 
-        with patch("networkx_mcp.server.asyncio.run") as mock_run:
+        with patch("networkx_mcp.server.NetworkXMCPServer.run") as mock_run:
             from networkx_mcp.server import main
 
             main()
-            mock_run.assert_called_once()
+            mock_run.assert_awaited_once()
 
     def test_main_auth_enabled(self, monkeypatch):
         """NETWORKX_MCP_AUTH=true creates server with auth."""
@@ -1125,11 +1131,11 @@ class TestMainEntryPoint:
 
         from unittest.mock import patch
 
-        with patch("networkx_mcp.server.asyncio.run") as mock_run:
+        with patch("networkx_mcp.server.NetworkXMCPServer.run") as mock_run:
             from networkx_mcp.server import main
 
             main()
-            mock_run.assert_called_once()
+            mock_run.assert_awaited_once()
 
     def test_main_production_no_auth_blocked(self, monkeypatch):
         """Production mode without auth raises RuntimeError."""
@@ -1150,11 +1156,11 @@ class TestMainEntryPoint:
 
         from unittest.mock import patch
 
-        with patch("networkx_mcp.server.asyncio.run") as mock_run:
+        with patch("networkx_mcp.server.NetworkXMCPServer.run") as mock_run:
             from networkx_mcp.server import main
 
             main()
-            mock_run.assert_called_once()
+            mock_run.assert_awaited_once()
 
     def test_main_monitoring_enabled(self, monkeypatch):
         """NETWORKX_MCP_MONITORING=true enables monitoring."""
@@ -1164,11 +1170,11 @@ class TestMainEntryPoint:
 
         from unittest.mock import patch
 
-        with patch("networkx_mcp.server.asyncio.run") as mock_run:
+        with patch("networkx_mcp.server.NetworkXMCPServer.run") as mock_run:
             from networkx_mcp.server import main
 
             main()
-            mock_run.assert_called_once()
+            mock_run.assert_awaited_once()
 
 
 # ===========================================================================
@@ -1271,3 +1277,17 @@ class TestServerRunLoop:
             else:
                 # If all calls had file=sys.stderr, fail
                 pytest.fail("No stdout response found for valid initialize request")
+
+
+@pytest.mark.parametrize(
+    "authenticated,enabled",
+    [(False, "true"), (True, "false"), (True, "yes"), (True, "true")],
+)
+def test_workflow_controls_require_authenticated_opt_in(
+    monkeypatch, authenticated, enabled
+):
+    monkeypatch.setenv("NETWORKX_MCP_ENABLE_CICD", enabled)
+    server = NetworkXMCPServer(auth_required=authenticated)
+    assert ("trigger_workflow" in server._registry) == (
+        authenticated and enabled == "true"
+    )
