@@ -5,12 +5,11 @@ Use Python 3.11+ in a fresh virtual environment. [Upgrading an existing client?]
 ## Install the published prerelease
 
 ```sh
-python -m pip install networkx-mcp-server==4.0.0rc1
+python -m pip install networkx-mcp-server==4.0.0rc2
 networkx-mcp --version
 ```
 
-For this version, use distinct string IDs and a CSV header of exactly
-`source,target` with no byte order mark. Avoid `id` on nodes and `source`
+Use distinct string IDs and a header such as `source,target`. Avoid `id` on nodes and `source`
 or `target` on edges. See the [data checks](docs/MIGRATION.md#check-data-before-export)
 before relying on exported values.
 

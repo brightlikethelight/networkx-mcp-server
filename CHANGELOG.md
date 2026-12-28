@@ -5,6 +5,20 @@ All notable changes to NetworkX MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 4.0.0rc2 · 2026-12-28
+
+Before stopping an rc1 server, [check for metadata collisions](docs/MIGRATION.md#check-data-before-export).
+
+- Reject node attribute `id` and edge attributes `source` and `target` before
+  writing a batch. Node-link export uses those names for graph structure.
+- Reject ambiguous node IDs in JSON maps, including nested maximum-flow
+  results. Use distinct string IDs across CSV and JSON input.
+- Recognize a leading byte order mark and spaced, quoted CSV headers.
+- Report actual graph changes for `added` and `removed`. Callers that need
+  the number of requested changes should count their input entries.
+- Validate node IDs and edge pairs before mutation. Reject unsupported
+  community detection methods instead of silently substituting Louvain.
+
 ## 4.0.0rc1 · 2026-12-28
 
 This candidate changes launchers, graph lifetime and input limits.

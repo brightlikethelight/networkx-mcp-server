@@ -75,7 +75,7 @@ metadata has been lost.
 - After a failed batch in rc1, inspect the affected records. Earlier
   entries may already have been applied.
 
-The development checkout rejects reserved attributes and ambiguous score
+Version 4.0.0rc2 rejects reserved attributes and ambiguous score
 maps. It validates attribute batches before applying them and recognizes
 a leading byte order mark and spaces in CSV headers. It also reports actual
 changes for `added` and `removed`. Clients counting submitted entries should

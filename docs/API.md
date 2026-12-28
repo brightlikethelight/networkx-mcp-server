@@ -16,7 +16,7 @@ Parameters are passed as `arguments` inside the request.
 
 ## Graph Management
 
-In the development checkout, `added` and `removed` count actual changes.
+In 4.0.0rc2, `added` and `removed` count actual changes.
 Repeated additions and removals of absent records contribute zero.
 Node attributes cannot use `id`. Edge attributes cannot use `source` or
 `target`. The server validates each attribute batch before changing the graph.

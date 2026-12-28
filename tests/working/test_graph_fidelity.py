@@ -175,3 +175,13 @@ def test_bool_cannot_update_numeric_edge(graph):
 def test_spaced_quoted_header():
     h.handle_import_csv({"graph": "g", "csv_data": '"source", "target"\n"a,b", "c,d"'})
     assert list(h.graphs["g"].edges) == [("a,b", "c,d")]
+
+
+def test_nested_flow_keys_must_be_distinct():
+    h.handle_create_graph({"name": "flow", "directed": True})
+    graph = h.graphs["flow"]
+    # Equal numeric IDs may have different representations in adjacency maps.
+    graph.add_nodes_from([1, "1.0", "a", "z"])
+    graph.add_edges_from([("a", 1.0), ("a", "1.0"), (1, "z"), ("1.0", "z")], capacity=1)
+    with pytest.raises(ValidationError, match="JSON"):
+        h.handle_maximum_flow({"graph": "flow", "source": "a", "sink": "z"})

@@ -6,15 +6,15 @@ Optional academic tools query external services such as Crossref. Check coverage
 and attribution before interpreting results or sharing identifiers.
 
 Upgrading from 2.x or a 3.x source checkout? Follow the
-[migration and rollback guide](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/docs/MIGRATION.md) before stopping your server.
+[migration and rollback guide](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc2/docs/MIGRATION.md) before stopping your server.
 
-## Try the 4.0.0rc1 prerelease
+## Try the 4.0.0rc2 prerelease
 
 Use a fresh Python 3.11+ virtual environment. Keep your previous environment
 available for rollback. The version pin selects the candidate explicitly.
 
 ```sh
-python -m pip install networkx-mcp-server==4.0.0rc1
+python -m pip install networkx-mcp-server==4.0.0rc2
 networkx-mcp --version
 ```
 
@@ -26,7 +26,7 @@ Use Python 3.11 or newer. To reproduce the published prerelease from source,
 check out its tag first. Skip this step to test your current checkout.
 
 ```sh
-git clone --branch python-4.0.0rc1 --depth 1 https://github.com/brightlikethelight/networkx-mcp-server.git
+git clone --branch python-4.0.0rc2 --depth 1 https://github.com/brightlikethelight/networkx-mcp-server.git
 cd networkx-mcp-server
 ```
 
@@ -77,7 +77,7 @@ graphs can sum to less than one.
 Graphs live in process memory. Reading a graph refreshes its one-hour idle
 timer. Size or memory pressure can evict it earlier. Export important results
 before closing your session. Use a trusted local client and review the
-[bulk limits and optional workflow tools](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/SECURITY.md) before deployment.
+[bulk limits and optional workflow tools](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc2/SECURITY.md) before deployment.
 
 ## 📊 Available Operations
 
@@ -153,8 +153,8 @@ pytest tests/working/
 
 ## 📚 Documentation
 
-- [API Reference](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/docs/API.md) - Detailed operation descriptions
-- [Contributing](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/CONTRIBUTING.md) - How to contribute
+- [API Reference](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc2/docs/API.md) - Detailed operation descriptions
+- [Contributing](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc2/CONTRIBUTING.md) - How to contribute
 
 ## 🤝 Contributing
 
@@ -168,7 +168,7 @@ Include a minimal graph you can share, the expected result, the actual result an
 
 ## 📄 License
 
-MIT License - See [LICENSE](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc1/LICENSE) for details.
+MIT License - See [LICENSE](https://github.com/brightlikethelight/networkx-mcp-server/blob/python-4.0.0rc2/LICENSE) for details.
 
 ## 🙏 Acknowledgments
 

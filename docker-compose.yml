@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: networkx-mcp:4.0.0rc1
+    image: networkx-mcp:4.0.0rc2
     container_name: networkx-mcp-server
     stdin_open: true # Keep stdin open (-i flag)
     tty: false # Keep diagnostics separate from JSON on stdout

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import os
+from collections.abc import Collection
 from typing import Any, Callable, Dict
 
 import networkx as nx
@@ -109,10 +110,10 @@ def _validate_edges(edges: Any) -> None:
         )
 
 
-def _check_json_keys(graph: nx.Graph) -> None:
+def _check_json_keys(keys: Collection[Any]) -> None:
     # JSON object keys are strings even when NetworkX node IDs are numbers.
-    for node in graph:
-        if not isinstance(node, str) and str(node) in graph:
+    for node in keys:
+        if not isinstance(node, str) and str(node) in keys:
             raise ValidationError(
                 "graph",
                 None,
@@ -305,7 +306,7 @@ def _require_node_map_graph(graph_name: str) -> nx.Graph:
         raise ResourceLimitExceededError(
             "algorithm_nodes", MAX_ALGORITHM_NODES, graph.number_of_nodes()
         )
-    _check_json_keys(graph)
+    _check_json_keys(graph.nodes)
     return graph
 
 
@@ -424,7 +425,10 @@ def handle_maximum_flow(args: Dict[str, Any]) -> Dict[str, Any]:
     source = args["source"]
     sink = args["sink"]
     capacity = args.get("capacity", "capacity")
-    _check_json_keys(graph)
+    _check_json_keys(graph.nodes)
+    # Each successor map becomes a separate JSON object in flow_dict.
+    for neighbors in graph.adj.values():
+        _check_json_keys(neighbors)
     return GraphAlgorithms.maximum_flow(graph, source, sink, capacity)
 
 
