@@ -150,10 +150,11 @@ class TestMCPLifecycle:
         assert server.initialized is True
 
     @pytest.mark.asyncio
-    async def test_initialized_notification_returns_none(self, server):
+    @pytest.mark.parametrize("method", ["initialized", "notifications/initialized"])
+    async def test_initialized_notification_returns_none(self, server, method):
         await server.handle_request(_init_request())
         resp = await server.handle_request(
-            {"jsonrpc": "2.0", "method": "initialized", "params": {}}
+            {"jsonrpc": "2.0", "method": method, "params": {}}
         )
         assert resp is None
 

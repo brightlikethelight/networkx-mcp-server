@@ -4,6 +4,35 @@ This directory contains example code for using the NetworkX MCP Server.
 
 ## Examples
 
+### Who owns the service that depends on the database?
+
+Use one stdio session and an unused graph name. Each line below is the
+`params` object for one MCP `tools/call` request. Send the calls in order
+after initialization. Check `tools/list` on your server first. Clients
+expecting `add_node` or `query_graph` can use batch operations and filter
+the export locally.
+
+```jsonl
+{"name":"create_graph","arguments":{"name":"demo","directed":true}}
+{"name":"add_nodes","arguments":{"graph":"demo","nodes":["team","api","db"]}}
+{"name":"add_edges","arguments":{"graph":"demo","edges":[["team","api"],["api","db"]]}}
+{"name":"set_node_attributes","arguments":{"graph":"demo","attributes":{"team":{"kind":"team"},"api":{"kind":"service"},"db":{"kind":"store"}}}}
+{"name":"set_edge_attributes","arguments":{"graph":"demo","attributes":[{"source":"team","target":"api","attr":"relationship","value":"owns"},{"source":"api","target":"db","attr":"relationship","value":"depends_on"}]}}
+{"name":"get_neighbors","arguments":{"graph":"demo","node":"api"}}
+{"name":"shortest_path","arguments":{"graph":"demo","source":"team","target":"db"}}
+{"name":"export_json","arguments":{"graph":"demo"}}
+```
+
+The outgoing neighbors of `api` should contain only `db`. The path from
+`team` to `db` should be `["team", "api", "db"]`. A path alone cannot tell
+you who owns the service. In the exported graph, select nodes with
+`kind == "service"`, then match the incoming `owns` and outgoing
+`depends_on` edges by node ID. Here the owner is `team`.
+
+Use this technique for small graphs that are safe to send to the client.
+The export includes the whole graph and its attributes. Closing the server
+ends this in-memory session.
+
 ### docker_client.py
 
 A Python client that demonstrates how to communicate with the MCP server running in a Docker container.
