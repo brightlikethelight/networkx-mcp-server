@@ -38,12 +38,9 @@ This directory contains the CI/CD pipelines for the NetworkX MCP Server project.
 
 ### 🐳 Docker Build (`docker-build.yml`)
 
-- **Trigger**: Push to main, pull requests
-- **Purpose**: Continuous Docker image building
-- **Features**:
-  - Multi-platform builds (amd64, arm64)
-  - MCP protocol validation
-  - Automatic push to GitHub Container Registry
+- **Trigger**: Push to main, pull requests and manual runs
+- **Purpose**: Build a local Linux amd64 image and test the MCP protocol.
+  Registry publication is handled separately by the release workflow.
 
 ### 📊 Benchmarks (`benchmarks.yml`)
 
